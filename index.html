@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jógás adventi kalendárium</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: csendes, meleg, téli este – kevés szín, sok levegő
+   IDEA: egy fenyőzöld, kézzel hajtogatott papír adventi tábla 24 ajtóval
+   PICTURE: maga a 24 ablakos rács, szórt sorrendben, gyertyafényes nyitott ajtókkal
+   COLOUR and TYPE: fenyőzöld mező, hó-fehér ajtók, áfonyapiros kiemelés; DM Serif Display + Figtree
+   LAYOUT: cím és haladás fent, alatta a rács, majd a heti témák; nyitáskor középre úszó lap */
+:root{color-scheme:light dark;
+--bg:light-dark(#1f4a3a,#0e231b);--bg2:light-dark(#173b2e,#0a1a14);
+--door:light-dark(#f7f3ea,#e9e3d6);--doorInk:#1c2b24;
+--ink:#f4f1ea;--soft:light-dark(#c9dcd2,#a9c2b6);
+--berry:#d8344a;--gold:#f2c46d;--sheet:light-dark(#fbf9f4,#18251f);--sheetInk:light-dark(#1c2b24,#ece7dc);--line:light-dark(#e2dccf,#2d3d35)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+.lead{color:var(--soft);max-width:60ch;margin:12px 0 0}
+.top{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:end;justify-content:space-between;margin-bottom:28px}
+.prog{flex:1 1 260px;max-width:360px}
+.prog .lbl{display:flex;justify-content:space-between;font-size:14px;color:var(--soft);margin-bottom:6px}
+.bar{height:10px;border-radius:99px;background:var(--bg2);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--gold);border-radius:99px;transition:width .5s}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn{font:600 15px Figtree,sans-serif;min-height:44px;padding:0 18px;border-radius:99px;border:1.5px solid var(--soft);background:transparent;color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.on{background:var(--gold);color:#1c2b24;border-color:var(--gold)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.board{background:var(--bg2);border-radius:22px;padding:clamp(12px,2.4vw,26px);box-shadow:inset 0 2px 0 rgba(255,255,255,.06),0 30px 60px -30px rgba(0,0,0,.6)}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(8px,1.4vw,16px)}
+.door{position:relative;aspect-ratio:1;border:0;border-radius:14px;background:var(--door);color:var(--doorInk);cursor:pointer;
+font-family:"DM Serif Display",serif;font-size:clamp(26px,4vw,44px);display:grid;place-items:center;
+box-shadow:0 4px 0 rgba(0,0,0,.18),inset 0 -3px 0 rgba(0,0,0,.05);transition:transform .2s}
+.door:hover{transform:translateY(-3px)}
+.door.big{grid-column:span 2;aspect-ratio:auto}
+.door .ic{position:absolute;left:10px;bottom:8px;font:600 11px Figtree,sans-serif;letter-spacing:.02em;color:#6b7a72}
+.door.locked{opacity:.55;cursor:not-allowed}
+.door.locked:hover{transform:none}
+.door.locked .ic{color:#6b7a72}
+.door.today{box-shadow:0 0 0 3px var(--gold),0 4px 0 rgba(0,0,0,.18)}
+.door.done{background:var(--berry);color:#fff}
+.door.done .ic{color:#ffd9de}
+.door svg{position:absolute;top:8px;right:9px;width:18px;height:18px}
+.weeks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:36px}
+.wk{border-top:2px solid var(--gold);padding-top:12px}
+.wk h3{font-size:22px}
+.wk p{margin:4px 0 0;color:var(--soft);font-size:15px}
+.note{font-size:13px;color:var(--soft);margin-top:28px}
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(5,15,11,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.scrim.open{display:flex}
+.sheet{background:var(--sheet);color:var(--sheetInk);width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;border-radius:22px;padding:28px clamp(20px,4vw,36px) 26px;position:relative;animation:pop .35s ease}
+@keyframes pop{from{transform:translateY(16px) scale(.97);opacity:0}}
+.sheet .x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:inherit;font-size:26px;cursor:pointer}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.tag{font:600 13px Figtree,sans-serif;padding:4px 10px;border-radius:99px;background:var(--line);white-space:nowrap}
+.tag.b{background:var(--berry);color:#fff}
+.sheet h2{font-size:clamp(30px,5vw,40px);margin-bottom:8px}
+.sheet ol{padding-left:22px;margin:16px 0}
+.sheet li{margin:6px 0}
+.word{border-left:3px solid var(--berry);padding:6px 0 6px 14px;margin:18px 0;font-style:italic}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.timer{font:700 28px Figtree,sans-serif;font-variant-numeric:tabular-nums;min-width:90px}
+.sheet .btn{border-color:var(--line);color:var(--sheetInk)}
+.sheet .btn.on{background:var(--berry);border-color:var(--berry);color:#fff}
+.lockmsg{color:var(--sheetInk);opacity:.75}
+@media(max-width:820px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.weeks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.door.big{grid-column:span 1;aspect-ratio:1}.weeks{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Jógás adventi kalendárium</h1>
+      <p class="lead">Minden decemberi nap kinyílik egy ablak: egy póz, egy rövid flow vagy egy légzőgyakorlat, 5–20 percben. A mai ajtót arany keret jelöli.</p>
+      <div class="tools">
+        <button class="btn" id="peek" aria-pressed="false">Előnézet: minden ajtó nyitható</button>
+        <button class="btn" id="reset">Újrakezdés</button>
+      </div>
+    </div>
+    <div class="prog">
+      <div class="lbl"><span>Elvégzett napok</span><span id="pc">0 / 24</span></div>
+      <div class="bar"><i id="pb"></i></div>
+    </div>
+  </div>
+  <div class="board"><div class="grid" id="grid"></div></div>
+  <div class="weeks">
+    <div class="wk"><h3>1. hét · Megérkezés</h3><p>Alapok és földelés, lassú kezdés.</p></div>
+    <div class="wk"><h3>2. hét · Erő</h3><p>Belső melegség, álló pózok, napüdvözlet.</p></div>
+    <div class="wk"><h3>3. hét · Nyitás</h3><p>Csípő, mellkas, gerinc – könnyedség.</p></div>
+    <div class="wk"><h3>4. hét · Csend</h3><p>Pihentető pózok, relaxáció, hála.</p></div>
+  </div>
+  <p class="note">Mintatartalom. A haladásod csak ebben a böngészőben marad meg. Fájdalom esetén hagyd ki a pózt, várandósság vagy sérülés esetén kérdezz oktatót.</p>
+</div></main>
+
+<div class="scrim" id="scrim" role="dialog" aria-modal="true" aria-labelledby="st">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script>
+{
+const D=[
+[1,"Hegy póz","Póz",5,["Állj csípőszélességű terpeszben, talpad egyenletesen terheld.","Hosszítsd meg a gerinced, a vállad engedd le.","Végezz 10 lassú, tudatos légzést."],"Megérkezem."],
+[2,"Macska–tehén","Mozgás",5,["Kezek a vállak alatt, térdek a csípő alatt.","Belégzésre homoríts, kilégzésre domboríts.","Ismételd 2 percig a légzésed ritmusában."],"Rugalmasság."],
+[3,"Lefelé néző kutya","Póz",5,["Négykézlábról emeld fel a csípőd.","A térd lehet hajlított, a gerinc a fontos.","Tartsd 5 légzésig, pihenj gyermekpózban, ismételd 3×."],"Türelem."],
+[4,"Gyermekpóz zenével","Pihenés",7,["Térdelj, ülj a sarkadra, hajolj előre.","Homlok a talajon vagy egy párnán.","Tegyél fel egy kedvenc nyugodt dalt, és maradj végig."],"Elengedés."],
+[5,"Harcos I.","Póz",6,["Lépj hátra egy nagyot, a hátsó talp kissé kifelé fordul.","Hajlítsd az első térdet, karok a fejed fölé.","5 légzés oldalanként, kétszer."],"Bátorság."],
+[6,"Hasi légzés","Légzés",5,["Feküdj hanyatt, egyik kezed a hasadon.","Belégzésre emelkedjen a has, kilégzésre süllyedjen.","Számolj négyig be, hatig ki, 5 percig."],"Nyugalom."],
+[7,"Kíméletes reggeli flow","Flow",10,["Macska–tehén 1 perc.","Lefelé néző kutya → előrehajlás → hegy póz, 3 kör.","Zárd 1 perc csendes üléssel."],"Lendület."],
+[8,"Napüdvözlet A","Flow",8,["Hegy póz, karok fel, előrehajlás.","Plank, lassú leengedés, kobra, lefelé néző kutya.","Lépj előre, emelkedj fel. 3 kör."],"Melegség."],
+[9,"Harcos II. és oldalszög","Póz",8,["Széles terpesz, első térd hajlik, karok vállmagasságban.","5 légzés után az alsó alkar a combra, a felső kar átnyúlik.","Mindkét oldalra kétszer."],"Erő."],
+[10,"Csónak póz","Erősítés",6,["Ülj, térdek hajlítva, dőlj kicsit hátra.","Emeld fel a lábfejeket, karok előre.","5×5 légzés, közte pihenő."],"Kitartás."],
+[11,"Szék póz","Póz",5,["Hegy pózból ülj le egy képzeletbeli székre.","Súly a sarkakon, karok fel.","3× 5 légzés."],"Stabilitás."],
+[12,"Tűzlégzés","Légzés",5,["Ülj egyenes háttal.","Rövid, aktív kilégzések orron át, a belégzés magától jön.","3× 30 másodperc, közte nyugodt légzés. Szédülésnél állj le."],"Energia."],
+[13,"Plank-variációk","Erősítés",8,["Magas plank 30 mp.","Alkar plank 30 mp.","Oldalsó plank 20–20 mp. Ismételd 2×."],"Fókusz."],
+[14,"Erősítő flow","Flow",15,["2 kör napüdvözlet.","Harcos I. → Harcos II. → oldalszög mindkét oldalon.","Csónak póz 3×, zárás gyermekpózban."],"Belső tűz."],
+[15,"Szfinx és kobra","Póz",6,["Hason fekve alkarra támaszkodj (szfinx), 1 perc.","Tenyerekre váltva emeld a mellkasod (kobra), 5 légzés.","Ismételd 3×."],"Nyitottság."],
+[16,"Galamb póz","Póz",8,["Lefelé néző kutyából hozd előre a jobb térdet.","Hátsó láb hosszan nyújtva, csípő a talaj felé.","1–2 perc oldalanként, párna a csípő alá."],"Könnyedség."],
+[17,"Háromszög","Póz",6,["Széles terpesz, nyújtott lábak.","Nyúlj előre, majd engedd le a kezed a sípcsontra.","5 légzés oldalanként, kétszer."],"Tágasság."],
+[18,"Híd póz","Póz",6,["Hanyatt, talpak a földön, csípőszélességben.","Emeld fel a csípőd, kezek a test mellett.","5×5 légzés, lassú leengedéssel."],"Bizalom."],
+[19,"Váltott orrlyukas légzés","Légzés",6,["Jobb hüvelykujj zárja a jobb orrlyukat, belégzés balon.","Gyűrűsujj zárja a balt, kilégzés jobbon.","Belégzés jobbon, kilégzés balon. 5 perc."],"Egyensúly."],
+[20,"Teve póz","Póz",6,["Térdelj, kezek a derékon.","Emeld a mellkasod, óvatosan hajolj hátra.","3× 3–5 légzés, utána gyermekpóz."],"Szívnyitás."],
+[21,"Nyitó flow","Flow",15,["Macska–tehén, majd szfinx és kobra.","Galamb póz mindkét oldalon.","Híd 3×, zárás hanyatt fekve."],"Szabadság."],
+[22,"Lábak a falon","Pihenés",10,["Ülj oldalt a fal mellé, fordulj hanyatt.","Lábak fel a falra, karok lazán.","Maradj 5–10 percig, csukott szemmel."],"Pihenés."],
+[23,"Testpásztázó relaxáció","Relaxáció",15,["Feküdj kényelmesen, takarózz be.","Haladj figyelmeddel a lábujjaktól a fejtetőig.","Minden testrészt engedj el egy kilégzéssel."],"Csend."],
+[24,"Gyertyafényes meditáció","Meditáció",10,["Gyújts gyertyát, ülj le vele szemben.","Nézd a lángot 3 percig, majd csukd be a szemed.","Gondolj három dologra az évből, amiért hálás vagy."],"Hála."]
+];
+const ORDER=[14,3,22,9,1,18,7,24,12,5,20,16,2,11,23,8,19,4,13,21,6,17,10,15];
+const BIG=new Set([24,7]);
+const KEY='joga-advent-v1';
+let st={done:[],peek:false};
+try{st=Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const now=new Date();
+const today=now.getMonth()===11?now.getDate():0;
+const open=d=>st.peek||(today>=d);
+const grid=document.getElementById('grid'),scrim=document.getElementById('scrim'),sheet=document.getElementById('sheet');
+const star='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z"/></svg>';
+const lockI='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#8a978f" d="M7 10V7a5 5 0 0110 0v3h1v11H6V10zm2 0h6V7a3 3 0 00-6 0z"/></svg>';
+function render(){
+  grid.innerHTML=ORDER.map(d=>{
+    const it=D[d-1],o=open(d),dn=st.done.includes(d);
+    const cls=['door',BIG.has(d)?'big':'',o?'':'locked',d===today?'today':'',dn?'done':''].join(' ');
+    return `<button class="${cls}" data-d="${d}" aria-label="December ${d}.${o?'':' (még zárva)'}${dn?' – elvégezve':''}">${d}${dn?star:(o?'':lockI)}<span class="ic">${o?it[2]:'zárva'}</span></button>`
+  }).join('');
+  const n=st.done.length;
+  document.getElementById('pc').textContent=n+' / 24';
+  document.getElementById('pb').style.width=(n/24*100)+'%';
+  const p=document.getElementById('peek');p.classList.toggle('on',st.peek);p.setAttribute('aria-pressed',st.peek);
+}
+let tick=null,left=0,lastBtn=null;
+function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function show(d){
+  const it=D[d-1];
+  if(!open(d)){
+    sheet.innerHTML=`<button class="x" aria-label="Bezárás">×</button><h2 id="st">December ${d}.</h2><p class="lockmsg">Ez az ablak még zárva van – december ${d}-én nyílik ki. Addig is: egy mély lélegzet.</p>`;
+  }else{
+    const dn=st.done.includes(d);left=it[3]*60;
+    sheet.innerHTML=`<button class="x" aria-label="Bezárás">×</button>
+    <div class="meta"><span class="tag b">December ${d}.</span><span class="tag">${it[2]}</span><span class="tag">${it[3]} perc</span></div>
+    <h2 id="st">${it[1]}</h2>
+    <ol>${it[4].map(s=>`<li>${s}</li>`).join('')}</ol>
+    <div class="word">A nap szava: ${it[5]}</div>
+    <div class="row"><span class="timer" id="tm">${fmt(left)}</span><button class="btn" id="go">Időzítő indítása</button><button class="btn ${dn?'on':''}" id="ok">${dn?'Elvégezve ✓':'Kész vagyok'}</button></div>`;
+    sheet.querySelector('#go').onclick=e=>{
+      if(tick){clearInterval(tick);tick=null;e.target.textContent='Folytatás';return}
+      e.target.textContent='Szünet';
+      tick=setInterval(()=>{left=Math.max(0,left-1);const t=document.getElementById('tm');if(t)t.textContent=fmt(left);if(!left){clearInterval(tick);tick=null;e.target.textContent='Lejárt az idő'}},1000);
+    };
+    sheet.querySelector('#ok').onclick=e=>{
+      const i=st.done.indexOf(d);
+      if(i<0)st.done.push(d);else st.done.splice(i,1);
+      save();render();
+      const on=st.done.includes(d);e.target.classList.toggle('on',on);e.target.textContent=on?'Elvégezve ✓':'Kész vagyok';
+    };
+  }
+  sheet.querySelector('.x').onclick=close;
+  scrim.classList.add('open');sheet.querySelector('.x').focus();
+}
+function close(){scrim.classList.remove('open');if(tick){clearInterval(tick);tick=null}if(lastBtn){const b=grid.querySelector(`[data-d="${lastBtn}"]`);b&&b.focus()}}
+grid.addEventListener('click',e=>{const b=e.target.closest('.door');if(!b)return;lastBtn=+b.dataset.d;show(lastBtn)});
+scrim.addEventListener('click',e=>{if(e.target===scrim)close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&scrim.classList.contains('open'))close()});
+document.getElementById('peek').onclick=()=>{st.peek=!st.peek;save();render()};
+document.getElementById('reset').onclick=e=>{
+  if(e.target.dataset.c){st.done=[];save();render();e.target.textContent='Újrakezdés';delete e.target.dataset.c;return}
+  e.target.dataset.c=1;e.target.textContent='Biztosan törlöd a haladást?';
+  setTimeout(()=>{if(e.target.dataset.c){delete e.target.dataset.c;e.target.textContent='Újrakezdés'}},4000);
+};
+if(!today&&!st.done.length&&localStorage)try{if(!localStorage.getItem(KEY)){st.peek=true;save()}}catch(e){st.peek=true}
+render();
+}
+</script>
+</body>
+</html>
