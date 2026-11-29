@@ -77,7 +77,22 @@ box-shadow:0 4px 0 rgba(0,0,0,.18),inset 0 -3px 0 rgba(0,0,0,.05);transition:tra
 @media(max-width:820px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.weeks{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.door.big{grid-column:span 1;aspect-ratio:1}.weeks{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.auth{max-width:440px;background:var(--bg2);border-radius:22px;padding:clamp(22px,4vw,34px)}
+.auth h2{font-size:30px;margin-bottom:8px}
+.auth p{color:var(--soft);margin:0 0 18px}
+.auth label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.auth input{width:100%;font:16px Figtree,sans-serif;min-height:48px;padding:0 14px;border-radius:12px;border:1.5px solid var(--soft);background:var(--bg);color:var(--ink);margin-bottom:14px}
+.auth input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.consent{display:flex!important;gap:12px;align-items:flex-start;font-weight:400!important;font-size:15px!important;line-height:1.45;margin:4px 0 18px!important;cursor:pointer}
+.consent input{width:22px;height:22px;min-height:0;margin:1px 0 0;flex:none;accent-color:var(--gold);cursor:pointer}
+.consent a{color:var(--gold);text-underline-offset:3px}
+.err{color:#ffb3bd!important}
+.status{min-height:1.5em;font-size:15px;color:var(--gold);margin-top:12px}
+.who{font-size:14px;color:var(--soft);display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.hide{display:none!important}
+.testbadge{display:inline-block;font:600 13px Figtree,sans-serif;background:var(--berry);color:#fff;padding:4px 10px;border-radius:99px;margin-top:10px}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
 <body>
 <main class="band"><div class="wrap">
@@ -85,24 +100,41 @@ box-shadow:0 4px 0 rgba(0,0,0,.18),inset 0 -3px 0 rgba(0,0,0,.05);transition:tra
     <div>
       <h1>Jógás adventi kalendárium</h1>
       <p class="lead">Minden decemberi nap kinyílik egy ablak: egy póz, egy rövid flow vagy egy légzőgyakorlat, 5–20 percben. A mai ajtót arany keret jelöli.</p>
-      <div class="tools">
-        <button class="btn" id="peek" aria-pressed="false">Előnézet: minden ajtó nyitható</button>
-        <button class="btn" id="reset">Újrakezdés</button>
-      </div>
+      <span class="testbadge hide" id="testb">Tesztmód – az előző évad napjai</span>
+      <div class="tools who hide" id="who"><span id="email"></span><button class="btn" id="out">Kijelentkezés</button></div>
     </div>
-    <div class="prog">
+    <div class="prog hide" id="prog">
       <div class="lbl"><span>Elvégzett napok</span><span id="pc">0 / 24</span></div>
       <div class="bar"><i id="pb"></i></div>
     </div>
   </div>
-  <div class="board"><div class="grid" id="grid"></div></div>
-  <div class="weeks">
-    <div class="wk"><h3>1. hét · Megérkezés</h3><p>Alapok és földelés, lassú kezdés.</p></div>
-    <div class="wk"><h3>2. hét · Erő</h3><p>Belső melegség, álló pózok, napüdvözlet.</p></div>
-    <div class="wk"><h3>3. hét · Nyitás</h3><p>Csípő, mellkas, gerinc – könnyedség.</p></div>
-    <div class="wk"><h3>4. hét · Csend</h3><p>Pihentető pózok, relaxáció, hála.</p></div>
+
+  <section class="auth hide" id="auth" aria-labelledby="at">
+    <h2 id="at">Belépés</h2>
+    <p>Add meg a neved és az e-mail-címed, és küldünk egy belépő linket. Jelszó nem kell; a haladásod minden eszközödön megmarad.</p>
+    <form id="lf" novalidate>
+      <label for="nm">Név</label>
+      <input id="nm" type="text" autocomplete="name" required maxlength="60" placeholder="Kovács Anna">
+      <label for="em">E-mail-cím</label>
+      <input id="em" type="email" autocomplete="email" required placeholder="nev@pelda.hu">
+      <label class="consent" for="pv"><input id="pv" type="checkbox" required><span>Elolvastam és elfogadom az <a id="pl" href="#" target="_blank" rel="noopener">Adatkezelési Tájékoztatót</a>.</span></label>
+      <button class="btn on" type="submit" id="send">Belépő link küldése</button>
+    </form>
+    <div class="status" id="ls" role="status"></div>
+  </section>
+
+  <div id="app" class="hide">
+    <div class="board"><div class="grid" id="grid"></div></div>
+    <div class="status" id="as" role="status"></div>
+    <div class="weeks">
+      <div class="wk"><h3>1. hét · Megérkezés</h3><p>Alapok és földelés, lassú kezdés.</p></div>
+      <div class="wk"><h3>2. hét · Erő</h3><p>Belső melegség, álló pózok, napüdvözlet.</p></div>
+      <div class="wk"><h3>3. hét · Nyitás</h3><p>Csípő, mellkas, gerinc – könnyedség.</p></div>
+      <div class="wk"><h3>4. hét · Csend</h3><p>Pihentető pózok, relaxáció, hála.</p></div>
+    </div>
   </div>
-  <p class="note">Mintatartalom. A haladásod csak ebben a böngészőben marad meg. Fájdalom esetén hagyd ki a pózt, várandósság vagy sérülés esetén kérdezz oktatót.</p>
+  <div class="status" id="gs" role="status"></div>
+  <p class="note">Fájdalom esetén hagyd ki a pózt; várandósság vagy sérülés esetén kérdezz jógaoktatót.</p>
 </div></main>
 
 <div class="scrim" id="scrim" role="dialog" aria-modal="true" aria-labelledby="st">
@@ -111,79 +143,91 @@ box-shadow:0 4px 0 rgba(0,0,0,.18),inset 0 -3px 0 rgba(0,0,0,.05);transition:tra
 
 <script>
 {
-const D=[
-[1,"Hegy póz","Póz",5,["Állj csípőszélességű terpeszben, talpad egyenletesen terheld.","Hosszítsd meg a gerinced, a vállad engedd le.","Végezz 10 lassú, tudatos légzést."],"Megérkezem."],
-[2,"Macska–tehén","Mozgás",5,["Kezek a vállak alatt, térdek a csípő alatt.","Belégzésre homoríts, kilégzésre domboríts.","Ismételd 2 percig a légzésed ritmusában."],"Rugalmasság."],
-[3,"Lefelé néző kutya","Póz",5,["Négykézlábról emeld fel a csípőd.","A térd lehet hajlított, a gerinc a fontos.","Tartsd 5 légzésig, pihenj gyermekpózban, ismételd 3×."],"Türelem."],
-[4,"Gyermekpóz zenével","Pihenés",7,["Térdelj, ülj a sarkadra, hajolj előre.","Homlok a talajon vagy egy párnán.","Tegyél fel egy kedvenc nyugodt dalt, és maradj végig."],"Elengedés."],
-[5,"Harcos I.","Póz",6,["Lépj hátra egy nagyot, a hátsó talp kissé kifelé fordul.","Hajlítsd az első térdet, karok a fejed fölé.","5 légzés oldalanként, kétszer."],"Bátorság."],
-[6,"Hasi légzés","Légzés",5,["Feküdj hanyatt, egyik kezed a hasadon.","Belégzésre emelkedjen a has, kilégzésre süllyedjen.","Számolj négyig be, hatig ki, 5 percig."],"Nyugalom."],
-[7,"Kíméletes reggeli flow","Flow",10,["Macska–tehén 1 perc.","Lefelé néző kutya → előrehajlás → hegy póz, 3 kör.","Zárd 1 perc csendes üléssel."],"Lendület."],
-[8,"Napüdvözlet A","Flow",8,["Hegy póz, karok fel, előrehajlás.","Plank, lassú leengedés, kobra, lefelé néző kutya.","Lépj előre, emelkedj fel. 3 kör."],"Melegség."],
-[9,"Harcos II. és oldalszög","Póz",8,["Széles terpesz, első térd hajlik, karok vállmagasságban.","5 légzés után az alsó alkar a combra, a felső kar átnyúlik.","Mindkét oldalra kétszer."],"Erő."],
-[10,"Csónak póz","Erősítés",6,["Ülj, térdek hajlítva, dőlj kicsit hátra.","Emeld fel a lábfejeket, karok előre.","5×5 légzés, közte pihenő."],"Kitartás."],
-[11,"Szék póz","Póz",5,["Hegy pózból ülj le egy képzeletbeli székre.","Súly a sarkakon, karok fel.","3× 5 légzés."],"Stabilitás."],
-[12,"Tűzlégzés","Légzés",5,["Ülj egyenes háttal.","Rövid, aktív kilégzések orron át, a belégzés magától jön.","3× 30 másodperc, közte nyugodt légzés. Szédülésnél állj le."],"Energia."],
-[13,"Plank-variációk","Erősítés",8,["Magas plank 30 mp.","Alkar plank 30 mp.","Oldalsó plank 20–20 mp. Ismételd 2×."],"Fókusz."],
-[14,"Erősítő flow","Flow",15,["2 kör napüdvözlet.","Harcos I. → Harcos II. → oldalszög mindkét oldalon.","Csónak póz 3×, zárás gyermekpózban."],"Belső tűz."],
-[15,"Szfinx és kobra","Póz",6,["Hason fekve alkarra támaszkodj (szfinx), 1 perc.","Tenyerekre váltva emeld a mellkasod (kobra), 5 légzés.","Ismételd 3×."],"Nyitottság."],
-[16,"Galamb póz","Póz",8,["Lefelé néző kutyából hozd előre a jobb térdet.","Hátsó láb hosszan nyújtva, csípő a talaj felé.","1–2 perc oldalanként, párna a csípő alá."],"Könnyedség."],
-[17,"Háromszög","Póz",6,["Széles terpesz, nyújtott lábak.","Nyúlj előre, majd engedd le a kezed a sípcsontra.","5 légzés oldalanként, kétszer."],"Tágasság."],
-[18,"Híd póz","Póz",6,["Hanyatt, talpak a földön, csípőszélességben.","Emeld fel a csípőd, kezek a test mellett.","5×5 légzés, lassú leengedéssel."],"Bizalom."],
-[19,"Váltott orrlyukas légzés","Légzés",6,["Jobb hüvelykujj zárja a jobb orrlyukat, belégzés balon.","Gyűrűsujj zárja a balt, kilégzés jobbon.","Belégzés jobbon, kilégzés balon. 5 perc."],"Egyensúly."],
-[20,"Teve póz","Póz",6,["Térdelj, kezek a derékon.","Emeld a mellkasod, óvatosan hajolj hátra.","3× 3–5 légzés, utána gyermekpóz."],"Szívnyitás."],
-[21,"Nyitó flow","Flow",15,["Macska–tehén, majd szfinx és kobra.","Galamb póz mindkét oldalon.","Híd 3×, zárás hanyatt fekve."],"Szabadság."],
-[22,"Lábak a falon","Pihenés",10,["Ülj oldalt a fal mellé, fordulj hanyatt.","Lábak fel a falra, karok lazán.","Maradj 5–10 percig, csukott szemmel."],"Pihenés."],
-[23,"Testpásztázó relaxáció","Relaxáció",15,["Feküdj kényelmesen, takarózz be.","Haladj figyelmeddel a lábujjaktól a fejtetőig.","Minden testrészt engedj el egy kilégzéssel."],"Csend."],
-[24,"Gyertyafényes meditáció","Meditáció",10,["Gyújts gyertyát, ülj le vele szemben.","Nézd a lángot 3 percig, majd csukd be a szemed.","Gondolj három dologra az évből, amiért hálás vagy."],"Hála."]
-];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ORDER=[14,3,22,9,1,18,7,24,12,5,20,16,2,11,23,8,19,4,13,21,6,17,10,15];
 const BIG=new Set([24,7]);
-const KEY='joga-advent-v1';
-let st={done:[],peek:false};
-try{st=Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
-const now=new Date();
-const today=now.getMonth()===11?now.getDate():0;
-const open=d=>st.peek||(today>=d);
-const grid=document.getElementById('grid'),scrim=document.getElementById('scrim'),sheet=document.getElementById('sheet');
+
+// Budapesti dátum
+const P=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Budapest',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+const Y=+P.year,M=+P.month,DAY=+P.day;
+const TEST=new URLSearchParams(location.search).has('teszt');
+// Novembertől az idei évad, januártól októberig a tavalyi (az már teljesen nyitva van)
+const SEASON=TEST?Y-1:(M>=11?Y:Y-1);
+const TODAY=(!TEST&&M===12&&SEASON===Y)?DAY:0;
+
+const PRIVACY_VERSION='2026-11';
+let sb=null,user=null,days={},done=new Set(),tick=null,left=0,lastBtn=null;
+const grid=$('grid'),scrim=$('scrim'),sheet=$('sheet');
 const star='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z"/></svg>';
 const lockI='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#8a978f" d="M7 10V7a5 5 0 0110 0v3h1v11H6V10zm2 0h6V7a3 3 0 00-6 0z"/></svg>';
+$('testb').classList.toggle('hide',!TEST);
+
+function view(v){
+  $('auth').classList.toggle('hide',v!=='auth');
+  $('app').classList.toggle('hide',v!=='app');
+  $('prog').classList.toggle('hide',v!=='app');
+  $('who').classList.toggle('hide',v!=='app');
+}
 function render(){
   grid.innerHTML=ORDER.map(d=>{
-    const it=D[d-1],o=open(d),dn=st.done.includes(d);
-    const cls=['door',BIG.has(d)?'big':'',o?'':'locked',d===today?'today':'',dn?'done':''].join(' ');
-    return `<button class="${cls}" data-d="${d}" aria-label="December ${d}.${o?'':' (még zárva)'}${dn?' – elvégezve':''}">${d}${dn?star:(o?'':lockI)}<span class="ic">${o?it[2]:'zárva'}</span></button>`
+    const it=days[d],o=!!it,dn=done.has(d);
+    const cls=['door',BIG.has(d)?'big':'',o?'':'locked',d===TODAY?'today':'',dn?'done':''].join(' ');
+    return `<button class="${cls}" data-d="${d}" aria-label="December ${d}.${o?'':' (még zárva)'}${dn?' – elvégezve':''}">${d}${dn?star:(o?'':lockI)}<span class="ic">${o?esc(it.kind):'zárva'}</span></button>`
   }).join('');
-  const n=st.done.length;
-  document.getElementById('pc').textContent=n+' / 24';
-  document.getElementById('pb').style.width=(n/24*100)+'%';
-  const p=document.getElementById('peek');p.classList.toggle('on',st.peek);p.setAttribute('aria-pressed',st.peek);
+  $('pc').textContent=done.size+' / 24';
+  $('pb').style.width=(done.size/24*100)+'%';
 }
-let tick=null,left=0,lastBtn=null;
-function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+async function load(){
+  $('as').textContent='Betöltés…';
+  const [a,b]=await Promise.all([
+    sb.from('calendar_days').select('day,title,kind,minutes,steps,intention').eq('season',SEASON),
+    sb.from('day_progress').select('day,completed_at').eq('season',SEASON)
+  ]);
+  if(a.error||b.error){$('as').textContent='Nem sikerült betölteni az adatokat. Próbáld újra később.';console.error(a.error||b.error);return}
+  days={};for(const r of a.data)days[r.day]=r;
+  done=new Set(b.data.filter(r=>r.completed_at).map(r=>r.day));
+  $('as').textContent=Object.keys(days).length?'':(TEST?'Tesztmódban nincs tartalom: töltsd fel az előző évad napjait (seed.sql vége).':'Az első ablak december 1-jén nyílik ki.');
+  render();
+}
+// A profil (név, elfogadás) frissítése belépés után – visszatérő felhasználóknál is
+async function syncProfile(){
+  let p=null;try{p=JSON.parse(localStorage.getItem('pending-profile')||'null')}catch(e){}
+  if(p){
+    const {error}=await sb.rpc('accept_privacy',{p_display_name:p.name,p_version:p.v});
+    if(!error)try{localStorage.removeItem('pending-profile')}catch(e){}else console.error(error);
+  }
+  const {data}=await sb.from('profiles').select('display_name').eq('id',user.id).maybeSingle();
+  if(data&&data.display_name)$('email').textContent=data.display_name;
+}
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function show(d){
-  const it=D[d-1];
-  if(!open(d)){
+  const it=days[d];
+  if(!it){
     sheet.innerHTML=`<button class="x" aria-label="Bezárás">×</button><h2 id="st">December ${d}.</h2><p class="lockmsg">Ez az ablak még zárva van – december ${d}-én nyílik ki. Addig is: egy mély lélegzet.</p>`;
   }else{
-    const dn=st.done.includes(d);left=it[3]*60;
+    const dn=done.has(d);left=it.minutes*60;
     sheet.innerHTML=`<button class="x" aria-label="Bezárás">×</button>
-    <div class="meta"><span class="tag b">December ${d}.</span><span class="tag">${it[2]}</span><span class="tag">${it[3]} perc</span></div>
-    <h2 id="st">${it[1]}</h2>
-    <ol>${it[4].map(s=>`<li>${s}</li>`).join('')}</ol>
-    <div class="word">A nap szava: ${it[5]}</div>
-    <div class="row"><span class="timer" id="tm">${fmt(left)}</span><button class="btn" id="go">Időzítő indítása</button><button class="btn ${dn?'on':''}" id="ok">${dn?'Elvégezve ✓':'Kész vagyok'}</button></div>`;
+    <div class="meta"><span class="tag b">December ${d}.</span><span class="tag">${esc(it.kind)}</span><span class="tag">${esc(it.minutes)} perc</span></div>
+    <h2 id="st">${esc(it.title)}</h2>
+    <ol>${(it.steps||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
+    ${it.intention?`<div class="word">A nap szava: ${esc(it.intention)}</div>`:''}
+    <div class="row"><span class="timer" id="tm">${fmt(left)}</span><button class="btn" id="go">Időzítő indítása</button><button class="btn ${dn?'on':''}" id="ok">${dn?'Elvégezve ✓':'Kész vagyok'}</button></div>
+    <div class="status" id="ss" role="status"></div>`;
+    // kinyitás rögzítése (ha már van sor, nem változik)
+    sb.from('day_progress').upsert({user_id:user.id,season:SEASON,day:d},{onConflict:'user_id,season,day',ignoreDuplicates:true}).then(r=>r.error&&console.error(r.error));
     sheet.querySelector('#go').onclick=e=>{
       if(tick){clearInterval(tick);tick=null;e.target.textContent='Folytatás';return}
       e.target.textContent='Szünet';
-      tick=setInterval(()=>{left=Math.max(0,left-1);const t=document.getElementById('tm');if(t)t.textContent=fmt(left);if(!left){clearInterval(tick);tick=null;e.target.textContent='Lejárt az idő'}},1000);
+      tick=setInterval(()=>{left=Math.max(0,left-1);const t=$('tm');if(t)t.textContent=fmt(left);if(!left){clearInterval(tick);tick=null;e.target.textContent='Lejárt az idő'}},1000);
     };
-    sheet.querySelector('#ok').onclick=e=>{
-      const i=st.done.indexOf(d);
-      if(i<0)st.done.push(d);else st.done.splice(i,1);
-      save();render();
-      const on=st.done.includes(d);e.target.classList.toggle('on',on);e.target.textContent=on?'Elvégezve ✓':'Kész vagyok';
+    sheet.querySelector('#ok').onclick=async e=>{
+      const b=e.target,on=!done.has(d);b.disabled=true;
+      const {error}=await sb.from('day_progress').upsert({user_id:user.id,season:SEASON,day:d,completed_at:on?new Date().toISOString():null},{onConflict:'user_id,season,day'});
+      b.disabled=false;
+      if(error){$('ss').textContent='Nem sikerült menteni, próbáld újra.';console.error(error);return}
+      on?done.add(d):done.delete(d);render();
+      b.classList.toggle('on',on);b.textContent=on?'Elvégezve ✓':'Kész vagyok';$('ss').textContent='';
     };
   }
   sheet.querySelector('.x').onclick=close;
@@ -193,14 +237,46 @@ function close(){scrim.classList.remove('open');if(tick){clearInterval(tick);tic
 grid.addEventListener('click',e=>{const b=e.target.closest('.door');if(!b)return;lastBtn=+b.dataset.d;show(lastBtn)});
 scrim.addEventListener('click',e=>{if(e.target===scrim)close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&scrim.classList.contains('open'))close()});
-document.getElementById('peek').onclick=()=>{st.peek=!st.peek;save();render()};
-document.getElementById('reset').onclick=e=>{
-  if(e.target.dataset.c){st.done=[];save();render();e.target.textContent='Újrakezdés';delete e.target.dataset.c;return}
-  e.target.dataset.c=1;e.target.textContent='Biztosan törlöd a haladást?';
-  setTimeout(()=>{if(e.target.dataset.c){delete e.target.dataset.c;e.target.textContent='Újrakezdés'}},4000);
-};
-if(!today&&!st.done.length&&localStorage)try{if(!localStorage.getItem(KEY)){st.peek=true;save()}}catch(e){st.peek=true}
-render();
+
+$('lf').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const name=$('nm').value.trim().replace(/\s+/g,' '),email=$('em').value.trim();
+  const fail=(msg,el)=>{$('ls').textContent=msg;$('ls').classList.add('err');el&&el.focus()};
+  $('ls').classList.remove('err');
+  if(name.length<2)return fail('Add meg a neved.',$('nm'));
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return fail('Adj meg egy érvényes e-mail-címet.',$('em'));
+  if(!$('pv').checked)return fail('A belépéshez fogadd el az Adatkezelési Tájékoztatót.',$('pv'));
+  $('send').disabled=true;$('ls').textContent='Küldés…';
+  const {error}=await sb.auth.signInWithOtp({email,options:{
+    emailRedirectTo:location.origin+location.pathname+location.search,
+    data:{display_name:name,privacy_accepted:true,privacy_version:PRIVACY_VERSION}
+  }});
+  $('send').disabled=false;
+  if(error)return fail('Nem sikerült elküldeni: '+error.message);
+  $('ls').textContent='Elküldtük! Nyisd meg a levélben kapott linket ugyanebben a böngészőben.';
+  // visszatérő felhasználónál a profilt a belépés után frissítjük
+  try{localStorage.setItem('pending-profile',JSON.stringify({name,v:PRIVACY_VERSION}))}catch(e){}
+});
+$('out').onclick=async()=>{await sb.auth.signOut()};
+
+async function init(){
+  if(!window.supabase){$('gs').textContent='A program nem tudott betöltődni. Frissítsd az oldalt.';return}
+  let cfg;
+  try{const r=await fetch('/api/config');cfg=await r.json();if(!r.ok||!cfg.url||!cfg.anonKey)throw 0}
+  catch(e){$('gs').textContent='Hiányzik a Supabase beállítás (SUPABASE_URL, SUPABASE_ANON_KEY).';return}
+  sb=window.supabase.createClient(cfg.url,cfg.anonKey);
+  $('pl').href=cfg.privacyUrl||'#';
+  sb.auth.onAuthStateChange((ev,session)=>{
+    // a Supabase-hívásokat a visszahíváson kívül futtatjuk
+    setTimeout(()=>{
+      const u=session?.user||null;
+      if(!u){user=null;days={};done=new Set();view('auth');return}
+      if(user&&user.id===u.id&&ev!=='SIGNED_IN'&&ev!=='INITIAL_SESSION')return;
+      user=u;$('email').textContent=u.user_metadata?.display_name||u.email||'';view('app');load();syncProfile();
+    },0);
+  });
+}
+init();
 }
 </script>
 </body>
