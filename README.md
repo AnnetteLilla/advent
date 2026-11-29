@@ -18,7 +18,7 @@ Interaktív adventi kalendárium: december 1. és 24. között minden nap kinyí
 1. SQL Editor → futtasd a `supabase/schema.sql`-t, majd a `supabase/seed.sql`-t.
 2. Authentication → URL Configuration:
    - **Site URL:** az éles cím, pl. `https://advent.vercel.app`
-   - **Redirect URLs:** az éles cím `/**` végződéssel, és az előnézetekhez a Vercel mintája, pl. `https://*-annettelilla.vercel.app/**`
+   - **Redirect URLs:** az éles cím `/**` végződéssel, és az előnézetekhez a Vercel mintája, pl. `https://*-fontana1.vercel.app/**`
 3. Authentication → Providers → Email: legyen bekapcsolva (a magic link ezt használja).
 
 ### 2. Vercel
