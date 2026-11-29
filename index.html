@@ -83,6 +83,10 @@ box-shadow:0 4px 0 rgba(0,0,0,.18),inset 0 -3px 0 rgba(0,0,0,.05);transition:tra
 .auth label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
 .auth input{width:100%;font:16px Figtree,sans-serif;min-height:48px;padding:0 14px;border-radius:12px;border:1.5px solid var(--soft);background:var(--bg);color:var(--ink);margin-bottom:14px}
 .auth input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.consent{display:flex!important;gap:12px;align-items:flex-start;font-weight:400!important;font-size:15px!important;line-height:1.45;margin:4px 0 18px!important;cursor:pointer}
+.consent input{width:22px;height:22px;min-height:0;margin:1px 0 0;flex:none;accent-color:var(--gold);cursor:pointer}
+.consent a{color:var(--gold);text-underline-offset:3px}
+.err{color:#ffb3bd!important}
 .status{min-height:1.5em;font-size:15px;color:var(--gold);margin-top:12px}
 .who{font-size:14px;color:var(--soft);display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
 .hide{display:none!important}
@@ -107,10 +111,13 @@ box-shadow:0 4px 0 rgba(0,0,0,.18),inset 0 -3px 0 rgba(0,0,0,.05);transition:tra
 
   <section class="auth hide" id="auth" aria-labelledby="at">
     <h2 id="at">Belépés</h2>
-    <p>Add meg az e-mail-címed, és küldünk egy belépő linket. Jelszó nem kell; a haladásod minden eszközödön megmarad.</p>
+    <p>Add meg a neved és az e-mail-címed, és küldünk egy belépő linket. Jelszó nem kell; a haladásod minden eszközödön megmarad.</p>
     <form id="lf" novalidate>
+      <label for="nm">Név</label>
+      <input id="nm" type="text" autocomplete="name" required maxlength="60" placeholder="Kovács Anna">
       <label for="em">E-mail-cím</label>
       <input id="em" type="email" autocomplete="email" required placeholder="nev@pelda.hu">
+      <label class="consent" for="pv"><input id="pv" type="checkbox" required><span>Elolvastam és elfogadom az <a id="pl" href="#" target="_blank" rel="noopener">Adatkezelési Tájékoztatót</a>.</span></label>
       <button class="btn on" type="submit" id="send">Belépő link küldése</button>
     </form>
     <div class="status" id="ls" role="status"></div>
@@ -149,6 +156,7 @@ const TEST=new URLSearchParams(location.search).has('teszt');
 const SEASON=TEST?Y-1:(M>=11?Y:Y-1);
 const TODAY=(!TEST&&M===12&&SEASON===Y)?DAY:0;
 
+const PRIVACY_VERSION='2026-11';
 let sb=null,user=null,days={},done=new Set(),tick=null,left=0,lastBtn=null;
 const grid=$('grid'),scrim=$('scrim'),sheet=$('sheet');
 const star='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z"/></svg>';
@@ -181,6 +189,16 @@ async function load(){
   done=new Set(b.data.filter(r=>r.completed_at).map(r=>r.day));
   $('as').textContent=Object.keys(days).length?'':(TEST?'Tesztmódban nincs tartalom: töltsd fel az előző évad napjait (seed.sql vége).':'Az első ablak december 1-jén nyílik ki.');
   render();
+}
+// A profil (név, elfogadás) frissítése belépés után – visszatérő felhasználóknál is
+async function syncProfile(){
+  let p=null;try{p=JSON.parse(localStorage.getItem('pending-profile')||'null')}catch(e){}
+  if(p){
+    const {error}=await sb.rpc('accept_privacy',{p_display_name:p.name,p_version:p.v});
+    if(!error)try{localStorage.removeItem('pending-profile')}catch(e){}else console.error(error);
+  }
+  const {data}=await sb.from('profiles').select('display_name').eq('id',user.id).maybeSingle();
+  if(data&&data.display_name)$('email').textContent=data.display_name;
 }
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function show(d){
@@ -222,12 +240,22 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&scrim.classList.con
 
 $('lf').addEventListener('submit',async e=>{
   e.preventDefault();
-  const email=$('em').value.trim();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('ls').textContent='Adj meg egy érvényes e-mail-címet.';return}
+  const name=$('nm').value.trim().replace(/\s+/g,' '),email=$('em').value.trim();
+  const fail=(msg,el)=>{$('ls').textContent=msg;$('ls').classList.add('err');el&&el.focus()};
+  $('ls').classList.remove('err');
+  if(name.length<2)return fail('Add meg a neved.',$('nm'));
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return fail('Adj meg egy érvényes e-mail-címet.',$('em'));
+  if(!$('pv').checked)return fail('A belépéshez fogadd el az Adatkezelési Tájékoztatót.',$('pv'));
   $('send').disabled=true;$('ls').textContent='Küldés…';
-  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname+location.search}});
+  const {error}=await sb.auth.signInWithOtp({email,options:{
+    emailRedirectTo:location.origin+location.pathname+location.search,
+    data:{display_name:name,privacy_accepted:true,privacy_version:PRIVACY_VERSION}
+  }});
   $('send').disabled=false;
-  $('ls').textContent=error?'Nem sikerült elküldeni: '+error.message:'Elküldtük! Nyisd meg a levélben kapott linket ezen az eszközön.';
+  if(error)return fail('Nem sikerült elküldeni: '+error.message);
+  $('ls').textContent='Elküldtük! Nyisd meg a levélben kapott linket ugyanebben a böngészőben.';
+  // visszatérő felhasználónál a profilt a belépés után frissítjük
+  try{localStorage.setItem('pending-profile',JSON.stringify({name,v:PRIVACY_VERSION}))}catch(e){}
 });
 $('out').onclick=async()=>{await sb.auth.signOut()};
 
@@ -237,13 +265,14 @@ async function init(){
   try{const r=await fetch('/api/config');cfg=await r.json();if(!r.ok||!cfg.url||!cfg.anonKey)throw 0}
   catch(e){$('gs').textContent='Hiányzik a Supabase beállítás (SUPABASE_URL, SUPABASE_ANON_KEY).';return}
   sb=window.supabase.createClient(cfg.url,cfg.anonKey);
+  $('pl').href=cfg.privacyUrl||'#';
   sb.auth.onAuthStateChange((ev,session)=>{
     // a Supabase-hívásokat a visszahíváson kívül futtatjuk
     setTimeout(()=>{
       const u=session?.user||null;
       if(!u){user=null;days={};done=new Set();view('auth');return}
       if(user&&user.id===u.id&&ev!=='SIGNED_IN'&&ev!=='INITIAL_SESSION')return;
-      user=u;$('email').textContent=u.email||'';view('app');load();
+      user=u;$('email').textContent=u.user_metadata?.display_name||u.email||'';view('app');load();syncProfile();
     },0);
   });
 }
