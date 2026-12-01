@@ -86,6 +86,9 @@ box-shadow:0 4px 0 rgba(0,0,0,.18),inset 0 -3px 0 rgba(0,0,0,.05);transition:tra
 .consent{display:flex!important;gap:12px;align-items:flex-start;font-weight:400!important;font-size:15px!important;line-height:1.45;margin:4px 0 18px!important;cursor:pointer}
 .consent input{width:22px;height:22px;min-height:0;margin:1px 0 0;flex:none;accent-color:var(--gold);cursor:pointer}
 .consent a{color:var(--gold);text-underline-offset:3px}
+.consent.opt{margin-top:-6px!important}
+.promo{display:inline-flex;gap:10px;align-items:center;font-size:14px;color:var(--soft);cursor:pointer;min-height:44px}
+.promo input{width:20px;height:20px;accent-color:var(--gold);cursor:pointer;margin:0}
 .err{color:#ffb3bd!important}
 .status{min-height:1.5em;font-size:15px;color:var(--gold);margin-top:12px}
 .who{font-size:14px;color:var(--soft);display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
@@ -101,7 +104,7 @@ box-shadow:0 4px 0 rgba(0,0,0,.18),inset 0 -3px 0 rgba(0,0,0,.05);transition:tra
       <h1>Jógás adventi kalendárium</h1>
       <p class="lead">Minden decemberi nap kinyílik egy ablak: egy póz, egy rövid flow vagy egy légzőgyakorlat, 5–20 percben. A mai ajtót arany keret jelöli.</p>
       <span class="testbadge hide" id="testb">Tesztmód – az előző évad napjai</span>
-      <div class="tools who hide" id="who"><span id="email"></span><button class="btn" id="out">Kijelentkezés</button></div>
+      <div class="tools who hide" id="who"><span id="email"></span><button class="btn" id="out">Kijelentkezés</button><label class="promo hide" id="pw"><input type="checkbox" id="pt"><span>Kérek promóciós leveleket</span></label></div>
     </div>
     <div class="prog hide" id="prog">
       <div class="lbl"><span>Elvégzett napok</span><span id="pc">0 / 24</span></div>
@@ -118,6 +121,7 @@ box-shadow:0 4px 0 rgba(0,0,0,.18),inset 0 -3px 0 rgba(0,0,0,.05);transition:tra
       <label for="em">E-mail-cím</label>
       <input id="em" type="email" autocomplete="email" required placeholder="nev@pelda.hu">
       <label class="consent" for="pv"><input id="pv" type="checkbox" required><span>Elolvastam és elfogadom az <a id="pl" href="#" target="_blank" rel="noopener">Adatkezelési Tájékoztatót</a>.</span></label>
+      <label class="consent opt" for="mk"><input id="mk" type="checkbox"><span>Hozzájárulok, hogy a FONTANA Egészségműhely promóciós célú levelet küldjön az általam megadott e-mail címre. <span style="opacity:.75">(nem kötelező)</span></span></label>
       <button class="btn on" type="submit" id="send">Belépő link küldése</button>
     </form>
     <div class="status" id="ls" role="status"></div>
@@ -195,11 +199,22 @@ async function syncProfile(){
   let p=null;try{p=JSON.parse(localStorage.getItem('pending-profile')||'null')}catch(e){}
   if(p){
     const {error}=await sb.rpc('accept_privacy',{p_display_name:p.name,p_version:p.v});
-    if(!error)try{localStorage.removeItem('pending-profile')}catch(e){}else console.error(error);
+    // a belépésnél bejelölt hozzájárulást rögzítjük; a bejelöletlen négyzet nem vonja vissza a korábbit
+    const r2=p.mk?await sb.rpc('set_marketing_consent',{p_consent:true}):{error:null};
+    if(!error&&!r2.error)try{localStorage.removeItem('pending-profile')}catch(e){}else console.error(error||r2.error);
   }
-  const {data}=await sb.from('profiles').select('display_name').eq('id',user.id).maybeSingle();
+  const {data}=await sb.from('profiles').select('display_name,marketing_consent').eq('id',user.id).maybeSingle();
   if(data&&data.display_name)$('email').textContent=data.display_name;
+  if(data){$('pt').checked=!!data.marketing_consent;$('pw').classList.remove('hide')}
 }
+// promóciós hozzájárulás megadása vagy visszavonása bejelentkezés után
+$('pt').addEventListener('change',async e=>{
+  const want=e.target.checked;e.target.disabled=true;
+  const {error}=await sb.rpc('set_marketing_consent',{p_consent:want});
+  e.target.disabled=false;
+  if(error){e.target.checked=!want;$('as').textContent='Nem sikerült menteni a beállítást, próbáld újra.';console.error(error);return}
+  $('as').textContent=want?'Köszönjük! Feliratkoztál a promóciós levelekre.':'Leiratkoztál a promóciós levelekről.';
+});
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function show(d){
   const it=days[d];
@@ -249,13 +264,13 @@ $('lf').addEventListener('submit',async e=>{
   $('send').disabled=true;$('ls').textContent='Küldés…';
   const {error}=await sb.auth.signInWithOtp({email,options:{
     emailRedirectTo:location.origin+location.pathname+location.search,
-    data:{display_name:name,privacy_accepted:true,privacy_version:PRIVACY_VERSION}
+    data:{display_name:name,privacy_accepted:true,privacy_version:PRIVACY_VERSION,marketing_consent:$('mk').checked}
   }});
   $('send').disabled=false;
   if(error)return fail('Nem sikerült elküldeni: '+error.message);
   $('ls').textContent='Elküldtük! Nyisd meg a levélben kapott linket ugyanebben a böngészőben.';
   // visszatérő felhasználónál a profilt a belépés után frissítjük
-  try{localStorage.setItem('pending-profile',JSON.stringify({name,v:PRIVACY_VERSION}))}catch(e){}
+  try{localStorage.setItem('pending-profile',JSON.stringify({name,v:PRIVACY_VERSION,mk:$('mk').checked}))}catch(e){}
 });
 $('out').onclick=async()=>{await sb.auth.signOut()};
 
@@ -270,7 +285,7 @@ async function init(){
     // a Supabase-hívásokat a visszahíváson kívül futtatjuk
     setTimeout(()=>{
       const u=session?.user||null;
-      if(!u){user=null;days={};done=new Set();view('auth');return}
+      if(!u){user=null;days={};done=new Set();$('pw').classList.add('hide');view('auth');return}
       if(user&&user.id===u.id&&ev!=='SIGNED_IN'&&ev!=='INITIAL_SESSION')return;
       user=u;$('email').textContent=u.user_metadata?.display_name||u.email||'';view('app');load();syncProfile();
     },0);
